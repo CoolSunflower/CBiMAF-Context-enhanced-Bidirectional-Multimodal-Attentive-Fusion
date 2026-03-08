@@ -5,12 +5,13 @@ from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms, models
 import torch.optim as optim
 from torch.optim import lr_scheduler
-from transformers import AutoModel, AutoTokenizer, AdamW, get_linear_schedule_with_warmup
+from transformers import AutoModel, AutoTokenizer, get_linear_schedule_with_warmup
 from tqdm import tqdm
 from madgrad import MADGRAD
 from sklearn.metrics import accuracy_score,precision_score,recall_score,f1_score,roc_auc_score
 import clip
 import os
+import numpy as np
 
 device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 # print("Device:",device)
@@ -23,8 +24,8 @@ class MultiheadAttention(nn.Module):
         self.attention = nn.MultiheadAttention(d_model, nhead, dropout=dropout)
 
     def forward(self, query, key, value, mask=None):
-        output, _ = self.attention(query, key, value, attn_mask=mask)
-        return output
+        output, attn_weights = self.attention(query, key, value, attn_mask=mask)
+        return output, attn_weights
 
 
 clip_model, preprocess = clip.load("ViT-B/32", device=device)
@@ -44,8 +45,9 @@ for param in clip_model.parameters():
 
 # Define the model in PyTorch
 class MAF(nn.Module):
-    def __init__(self, clip_model, num_classes, num_heads):
+    def __init__(self, clip_model, num_classes, num_heads, variant='full'):
         super(MAF, self).__init__()
+        self.variant = variant  # 'full', 'no_vf', 'no_tf', 'no_vf_tf'
 
         # Visual feature extractor (CLIP)
         self.clip = clip_model # Load the CLIP model
@@ -57,15 +59,22 @@ class MAF(nn.Module):
         # Multihead attention
         self.attention = MultiheadAttention(d_model=768, nhead=num_heads)
 
-        # Fully connected layers (updated for binary classification)
+        # Compute FC input size based on variant
+        fc_input_size = 768  # attention output always present
+        if variant in ['full', 'no_tf']:
+            fc_input_size += 768  # add VF
+        if variant in ['full', 'no_vf']:
+            fc_input_size += 768  # add TF
+
+        # Fully connected layers
         self.fc = nn.Sequential(
-            nn.Linear(768+768+768, 128),  # Input size includes visual features, BERT embeddings, and attention output
+            nn.Linear(fc_input_size, 128),
             nn.ReLU(),
             nn.Dropout(0.2),
-            nn.Linear(128, num_classes),  # Updated for binary classification
+            nn.Linear(128, num_classes),
         )
 
-    def forward(self, image_input, input_ids, attention_mask):
+    def forward(self, image_input, input_ids, attention_mask, return_features=False):
 
         # Extract visual features using CLIP
         image_features = self.clip(image_input)
@@ -73,32 +82,40 @@ class MAF(nn.Module):
         image_features = image_features.unsqueeze(1)
         # Apply average pooling to reduce the sequence length to 50
         image_features = F.adaptive_avg_pool1d(image_features.permute(0, 2, 1), 70).permute(0, 2, 1)
-        # print(image_features.shape)
 
 
         # Extract BERT embeddings
         bert_outputs = self.bert(input_ids=input_ids, attention_mask=attention_mask)
         bert_output = bert_outputs.last_hidden_state
-        # print(bert_output.shape)
 
-        # # Apply multihead attention between visual_features and BERT embeddings
-        # # Assuming that visual_features and bert_output have shape (seq_length, batch_size, feature_size)
-        attention_output = self.attention(
-            query=image_features.permute(1, 0, 2),  # Swap batch_size and seq_length dimensions
-            key=bert_output.permute(1, 0, 2),  # Swap batch_size and seq_length dimensions
-            value=image_features.permute(1, 0, 2),  # Swap batch_size and seq_length dimensions
-            mask=None  # You can add a mask if needed
+        # Apply multihead attention between visual_features and BERT embeddings
+        attention_output, _ = self.attention(
+            query=image_features.permute(1, 0, 2),
+            key=bert_output.permute(1, 0, 2),
+            value=image_features.permute(1, 0, 2),
+            mask=None
         )
 
         # Swap back the dimensions to (batch_size, seq_length, feature_size)
         attention_output = attention_output.permute(1, 0, 2)
-        # print(attention_output.shape)
 
-        # Concatenate the context vector, visual features, BERT embeddings, and attention output
-        fusion_input = torch.cat([attention_output, image_features, bert_output], dim=2)
-        # print(fusion_input.shape)
+        # Build fusion input based on variant
+        components = [attention_output]
+        if self.variant in ['full', 'no_tf']:
+            components.append(image_features)
+        if self.variant in ['full', 'no_vf']:
+            components.append(bert_output)
 
-        output = self.fc(fusion_input.mean(1))  # Pool over the sequence dimension
+        fusion_input = torch.cat(components, dim=2)
+        fused = fusion_input.mean(1)
+        output = self.fc(fused)
+
+        if return_features:
+            return output, {
+                'visual': image_features.mean(1),
+                'textual': bert_output.mean(1),
+                'fused': fused
+            }
         return output
 
 
@@ -114,13 +131,13 @@ def calculate_accuracy(predictions, targets):
 
 # num_epochs = 1
 
-def train(train_loader, val_loader, path, heads, epochs, lr_rate):
+def train(train_loader, val_loader, path, heads, epochs, lr_rate, variant='full'):
 
   # Create an instance of the model
   num_classes = 5  # Number of output classes
   num_heads = heads  # Number of attention heads for multihead attention
-  model = MAF(clip_model, num_classes, num_heads)
-  model = model.to(device)  
+  model = MAF(clip_model, num_classes, num_heads, variant=variant)
+  model = model.to(device)
 
   # Define loss and optimizer
   criterion = nn.CrossEntropyLoss()
@@ -137,8 +154,11 @@ def train(train_loader, val_loader, path, heads, epochs, lr_rate):
 
   # Training loop
   best_val_accuracy = 0.0
+  history = {'train_loss': [], 'train_acc': [], 'val_acc': []}
 
-  print(f"Start Training MAF on MIMOSA")
+  model_filename = f'maf_model_{variant}.pth'
+
+  print(f"Start Training MAF ({variant}) on MIMOSA")
   print("--------------------------------")
   print("Attention Heads#:",heads)
   print("Epochs#:",epochs)
@@ -191,31 +211,40 @@ def train(train_loader, val_loader, path, heads, epochs, lr_rate):
 
     # Calculate validation accuracy and loss
     val_accuracy = accuracy_score(val_labels, val_preds)
+
+    history['train_loss'].append(avg_train_loss)
+    history['train_acc'].append(avg_train_accuracy)
+    history['val_acc'].append(val_accuracy)
+
     print(f"Epoch {epoch + 1}/{num_epochs}, Train Loss: {avg_train_loss:.4f}, Train Acc: {avg_train_accuracy * 100:.2f}%, Val Acc: {val_accuracy * 100:.2f}%")
 
     # Save the model with the best validation accuracy
     if val_accuracy > best_val_accuracy:
         best_val_accuracy = val_accuracy
-        torch.save(model.state_dict(),os.path.join(path, 'maf_model.pth'))
+        torch.save(model.state_dict(), os.path.join(path, model_filename))
         print("Model Saved.")
 
     lr_scheduler.step()  # Update learning rate
 
   print(f"Best Validation Accuracy: {best_val_accuracy * 100:.2f}%")
   print("--------------------------------")
-  return model
+  return model, history
 
 
-def evaluation(path, model, test_loader):
-  # Load the saved model
-  # model = MultimodalModel(bert_model, resnet_model).to(device)
+def evaluation(path, model, test_loader, variant='full'):
+  # Load the saved model (fallback to maf_model.pth for backward compatibility)
+  model_filename = f'maf_model_{variant}.pth'
+  model_path = os.path.join(path, model_filename)
+  if not os.path.exists(model_path) and variant == 'full': # Backward compatibility
+      model_path = os.path.join(path, 'maf_model.pth')
   print("Model is Loading..")
-  model.load_state_dict(torch.load(os.path.join(path, 'maf_model.pth')))
+  model.load_state_dict(torch.load(model_path))
   model.eval()
   print("Loaded.")
 
   test_labels = []
   test_preds = []
+  test_probs = []
 
   print("--------------------------------")
   print("Start Evaluating..")
@@ -228,11 +257,13 @@ def evaluation(path, model, test_loader):
           labels = batch['label'].float().to(device)
 
           outputs = model(images, input_ids, attention_mask)
+          probs = F.softmax(outputs, dim=1).cpu().numpy()
           preds = torch.argmax(outputs, dim=1).cpu().numpy()
 
           test_labels.extend(labels.cpu().numpy())
           test_preds.extend(preds)
+          test_probs.extend(probs)
 
   print('Evaluation Done.')
   print("--------------------------------")
-  return test_labels, test_preds
+  return test_labels, test_preds, np.array(test_probs)

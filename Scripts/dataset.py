@@ -9,7 +9,7 @@ from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms, models
 from PIL import Image
 from sklearn.utils.class_weight import compute_class_weight
-from transformers import AutoModel,AutoTokenizer, AdamW, get_linear_schedule_with_warmup
+from transformers import AutoModel, AutoTokenizer, get_linear_schedule_with_warmup
 import clip
 
 # Set the device to GPU if available, else use CPU
