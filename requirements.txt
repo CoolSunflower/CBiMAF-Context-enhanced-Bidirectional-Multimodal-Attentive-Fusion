@@ -20,3 +20,10 @@ sentencepiece==0.1.99
 gdown
 Madgrad
 imblearn
+# New dependencies for extended evaluation
+umap-learn>=0.5.0
+xgboost>=1.7.0
+plotly>=5.0.0
+kaleido>=0.2.0
+matplotlib-venn>=0.11.0
+opencv-python>=4.0.0

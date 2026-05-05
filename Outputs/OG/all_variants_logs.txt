@@ -1,0 +1,263 @@
+Device: cuda:0
+Fetching MIMOSA Dataset... 
+-----------------------------
+Maximum Text Length:  70
+Batch Size:  4
+Fetched.
+Time required for preparing the Data loaders: 8.24s
+--------------------------------
+
+############################################################
+  Running variant: full
+############################################################
+Start Training MAF (full) on MIMOSA
+--------------------------------
+Attention Heads#: 16
+Epochs#: 20
+Learning Rate: 5e-05
+Early Stopping Patience: 5
+--------------------------------
+Epoch 1/20, Train Loss: 1.0683, Train Acc: 55.74%, Val Acc: 65.75%
+Model Saved.
+Epoch 2/20, Train Loss: 0.7257, Train Acc: 72.03%, Val Acc: 69.88%
+Model Saved.
+Epoch 3/20, Train Loss: 0.5754, Train Acc: 79.51%, Val Acc: 65.89%
+Epoch 4/20, Train Loss: 0.5055, Train Acc: 81.95%, Val Acc: 70.01%
+Model Saved.
+Epoch 5/20, Train Loss: 0.6046, Train Acc: 77.68%, Val Acc: 62.72%
+Epoch 6/20, Train Loss: 0.7972, Train Acc: 70.02%, Val Acc: 62.45%
+Epoch 7/20, Train Loss: 0.8193, Train Acc: 68.70%, Val Acc: 62.45%
+Epoch 8/20, Train Loss: 0.7833, Train Acc: 70.32%, Val Acc: 61.90%
+Epoch 9/20, Train Loss: 0.7538, Train Acc: 71.67%, Val Acc: 63.82%
+Early stopping triggered after 9 epochs (no improvement for 5 epochs).
+Best Validation Accuracy: 70.01%
+--------------------------------
+Model is Loading..
+Loaded.
+--------------------------------
+Start Evaluating..
+Evaluation Done.
+--------------------------------
+
+==================================================
+Results for variant: full
+==================================================
+              precision    recall  f1-score   support
+
+        NoAg      0.627     0.703     0.663       182
+         GAg      0.659     0.750     0.701       144
+         PAg      0.882     0.758     0.815       128
+         RAg      0.930     0.803     0.862       132
+         Oth      0.574     0.549     0.561       142
+
+    accuracy                          0.710       728
+   macro avg      0.734     0.713     0.721       728
+weighted avg      0.723     0.710     0.714       728
+
+Accuracy:           0.7102
+Weighted Precision: 0.7226
+Weighted Recall:    0.7102
+Weighted F1:        0.7136
+Macro F1:           0.7205
+MMAE:               0.7100
+Confusion matrix saved to /home/gpuuser5/Ashok/Adarsh_220101003/BTP-Phase2/testing/testing/Outputs/figures/confusion_matrix_full.png
+Metrics saved to /home/gpuuser5/Ashok/Adarsh_220101003/BTP-Phase2/testing/testing/Outputs/logs/metrics_full.csv
+Variant full done in 6271.58s
+
+############################################################
+  Running variant: no_vf
+############################################################
+Start Training MAF (no_vf) on MIMOSA
+--------------------------------
+Attention Heads#: 16
+Epochs#: 20
+Learning Rate: 5e-05
+Early Stopping Patience: 5
+--------------------------------
+Epoch 1/20, Train Loss: 1.0718, Train Acc: 56.71%, Val Acc: 67.40%
+Model Saved.
+Epoch 2/20, Train Loss: 0.7046, Train Acc: 73.12%, Val Acc: 67.40%
+Epoch 3/20, Train Loss: 0.5610, Train Acc: 80.09%, Val Acc: 68.23%
+Model Saved.
+Epoch 4/20, Train Loss: 0.4692, Train Acc: 83.10%, Val Acc: 69.46%
+Model Saved.
+Epoch 5/20, Train Loss: 0.4818, Train Acc: 82.80%, Val Acc: 65.47%
+Epoch 6/20, Train Loss: 0.5612, Train Acc: 79.80%, Val Acc: 63.41%
+Epoch 7/20, Train Loss: 0.5303, Train Acc: 80.30%, Val Acc: 63.41%
+Epoch 8/20, Train Loss: 0.4838, Train Acc: 82.74%, Val Acc: 63.69%
+Epoch 9/20, Train Loss: 0.5354, Train Acc: 80.24%, Val Acc: 62.72%
+Early stopping triggered after 9 epochs (no improvement for 5 epochs).
+Best Validation Accuracy: 69.46%
+--------------------------------
+Model is Loading..
+Loaded.
+--------------------------------
+Start Evaluating..
+Evaluation Done.
+--------------------------------
+
+==================================================
+Results for variant: no_vf
+==================================================
+              precision    recall  f1-score   support
+
+        NoAg      0.594     0.676     0.632       182
+         GAg      0.636     0.681     0.658       144
+         PAg      0.842     0.789     0.815       128
+         RAg      0.875     0.795     0.833       132
+         Oth      0.567     0.507     0.535       142
+
+    accuracy                          0.685       728
+   macro avg      0.703     0.690     0.695       728
+weighted avg      0.692     0.685     0.687       728
+
+Accuracy:           0.6854
+Weighted Precision: 0.6916
+Weighted Recall:    0.6854
+Weighted F1:        0.6869
+Macro F1:           0.6947
+MMAE:               0.7535
+Confusion matrix saved to /home/gpuuser5/Ashok/Adarsh_220101003/BTP-Phase2/testing/testing/Outputs/figures/confusion_matrix_no_vf.png
+Metrics saved to /home/gpuuser5/Ashok/Adarsh_220101003/BTP-Phase2/testing/testing/Outputs/logs/metrics_no_vf.csv
+Variant no_vf done in 7239.32s
+
+############################################################
+  Running variant: no_tf
+############################################################
+Start Training MAF (no_tf) on MIMOSA
+--------------------------------
+Attention Heads#: 16
+Epochs#: 20
+Learning Rate: 5e-05
+Early Stopping Patience: 5
+--------------------------------
+Epoch 1/20, Train Loss: 1.1774, Train Acc: 54.33%, Val Acc: 60.80%
+Model Saved.
+Epoch 2/20, Train Loss: 0.9381, Train Acc: 64.84%, Val Acc: 61.21%
+Model Saved.
+Epoch 3/20, Train Loss: 0.8715, Train Acc: 68.14%, Val Acc: 63.96%
+Model Saved.
+Epoch 4/20, Train Loss: 0.8316, Train Acc: 69.23%, Val Acc: 64.24%
+Model Saved.
+Epoch 5/20, Train Loss: 0.7916, Train Acc: 70.08%, Val Acc: 63.96%
+Epoch 6/20, Train Loss: 0.7728, Train Acc: 71.44%, Val Acc: 64.79%
+Model Saved.
+Epoch 7/20, Train Loss: 0.7458, Train Acc: 73.20%, Val Acc: 64.65%
+Epoch 8/20, Train Loss: 0.7234, Train Acc: 73.20%, Val Acc: 64.24%
+Epoch 9/20, Train Loss: 0.7114, Train Acc: 73.50%, Val Acc: 61.76%
+Epoch 10/20, Train Loss: 0.6892, Train Acc: 74.59%, Val Acc: 63.27%
+Epoch 11/20, Train Loss: 0.6759, Train Acc: 74.88%, Val Acc: 64.51%
+Early stopping triggered after 11 epochs (no improvement for 5 epochs).
+Best Validation Accuracy: 64.79%
+--------------------------------
+Model is Loading..
+Loaded.
+--------------------------------
+Start Evaluating..
+Evaluation Done.
+--------------------------------
+
+==================================================
+Results for variant: no_tf
+==================================================
+              precision    recall  f1-score   support
+
+        NoAg      0.593     0.544     0.567       182
+         GAg      0.690     0.556     0.615       144
+         PAg      0.750     0.797     0.773       128
+         RAg      0.695     0.811     0.748       132
+         Oth      0.445     0.486     0.465       142
+
+    accuracy                          0.628       728
+   macro avg      0.634     0.639     0.634       728
+weighted avg      0.629     0.628     0.626       728
+
+Accuracy:           0.6277
+Weighted Precision: 0.6293
+Weighted Recall:    0.6277
+Weighted F1:        0.6257
+Macro F1:           0.6337
+MMAE:               0.8915
+Confusion matrix saved to /home/gpuuser5/Ashok/Adarsh_220101003/BTP-Phase2/testing/testing/Outputs/figures/confusion_matrix_no_tf.png
+Metrics saved to /home/gpuuser5/Ashok/Adarsh_220101003/BTP-Phase2/testing/testing/Outputs/logs/metrics_no_tf.csv
+Variant no_tf done in 7482.50s
+
+############################################################
+  Running variant: no_vf_tf
+############################################################
+Start Training MAF (no_vf_tf) on MIMOSA
+--------------------------------
+Attention Heads#: 16
+Epochs#: 20
+Learning Rate: 5e-05
+Early Stopping Patience: 5
+--------------------------------
+Epoch 1/20, Train Loss: 1.1778, Train Acc: 53.15%, Val Acc: 60.80%
+Model Saved.
+Epoch 2/20, Train Loss: 0.9407, Train Acc: 63.84%, Val Acc: 63.27%
+Model Saved.
+Epoch 3/20, Train Loss: 0.8766, Train Acc: 67.05%, Val Acc: 63.41%
+Model Saved.
+Epoch 4/20, Train Loss: 0.8327, Train Acc: 69.23%, Val Acc: 63.41%
+Epoch 5/20, Train Loss: 0.7939, Train Acc: 70.26%, Val Acc: 64.92%
+Model Saved.
+Epoch 6/20, Train Loss: 0.7671, Train Acc: 71.35%, Val Acc: 64.65%
+Epoch 7/20, Train Loss: 0.7447, Train Acc: 72.11%, Val Acc: 64.79%
+Epoch 8/20, Train Loss: 0.7223, Train Acc: 72.94%, Val Acc: 65.34%
+Model Saved.
+Epoch 9/20, Train Loss: 0.7048, Train Acc: 74.15%, Val Acc: 63.55%
+Epoch 10/20, Train Loss: 0.6807, Train Acc: 74.85%, Val Acc: 65.47%
+Model Saved.
+Epoch 11/20, Train Loss: 0.6651, Train Acc: 75.15%, Val Acc: 64.92%
+Epoch 12/20, Train Loss: 0.6549, Train Acc: 75.29%, Val Acc: 66.30%
+Model Saved.
+Epoch 13/20, Train Loss: 0.6342, Train Acc: 75.82%, Val Acc: 63.82%
+Epoch 14/20, Train Loss: 0.6143, Train Acc: 77.27%, Val Acc: 63.96%
+Epoch 15/20, Train Loss: 0.6112, Train Acc: 76.62%, Val Acc: 64.37%
+Epoch 16/20, Train Loss: 0.5953, Train Acc: 76.71%, Val Acc: 61.90%
+Epoch 17/20, Train Loss: 0.5850, Train Acc: 77.21%, Val Acc: 63.96%
+Early stopping triggered after 17 epochs (no improvement for 5 epochs).
+Best Validation Accuracy: 66.30%
+--------------------------------
+Model is Loading..
+Loaded.
+--------------------------------
+Start Evaluating..
+Evaluation Done.
+--------------------------------
+
+==================================================
+Results for variant: no_vf_tf
+==================================================
+              precision    recall  f1-score   support
+
+        NoAg      0.514     0.720     0.600       182
+         GAg      0.659     0.562     0.607       144
+         PAg      0.810     0.766     0.787       128
+         RAg      0.752     0.735     0.743       132
+         Oth      0.460     0.324     0.380       142
+
+    accuracy                          0.622       728
+   macro avg      0.639     0.621     0.623       728
+weighted avg      0.627     0.622     0.617       728
+
+Accuracy:           0.6223
+Weighted Precision: 0.6272
+Weighted Recall:    0.6223
+Weighted F1:        0.6172
+Macro F1:           0.6234
+MMAE:               0.9447
+Confusion matrix saved to /home/gpuuser5/Ashok/Adarsh_220101003/BTP-Phase2/testing/testing/Outputs/figures/confusion_matrix_no_vf_tf.png
+Metrics saved to /home/gpuuser5/Ashok/Adarsh_220101003/BTP-Phase2/testing/testing/Outputs/logs/metrics_no_vf_tf.csv
+Variant no_vf_tf done in 10857.27s
+
+============================================================
+Variant Comparison Table
+============================================================
+ Variant    Acc    WF1   MMAE
+    full 0.7102 0.7136 0.7100
+   no_vf 0.6854 0.6869 0.7535
+   no_tf 0.6277 0.6257 0.8915
+no_vf_tf 0.6223 0.6172 0.9447
+
+Total time: 31855.67s

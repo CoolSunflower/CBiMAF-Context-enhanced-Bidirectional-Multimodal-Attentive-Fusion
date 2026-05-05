@@ -1,0 +1,63 @@
+Device: cuda:0
+Fetching MIMOSA Dataset... 
+-----------------------------
+Maximum Text Length:  70
+Batch Size:  4
+Fetched.
+Time required for preparing the Data loaders: 8.24s
+--------------------------------
+Start Training MAF on MIMOSA
+--------------------------------
+Attention Heads#: 16
+Epochs#: 20
+Learning Rate: 5e-05
+--------------------------------
+Epoch 1/20, Train Loss: 1.0973, Train Acc: 55.30%, Val Acc: 60.11%
+Model Saved.
+Epoch 2/20, Train Loss: 0.7474, Train Acc: 72.61%, Val Acc: 67.68%
+Model Saved.
+Epoch 3/20, Train Loss: 0.6124, Train Acc: 77.06%, Val Acc: 64.79%
+Epoch 4/20, Train Loss: 0.7304, Train Acc: 72.29%, Val Acc: 62.45%
+Epoch 5/20, Train Loss: 0.8724, Train Acc: 66.84%, Val Acc: 64.10%
+Epoch 6/20, Train Loss: 0.8074, Train Acc: 69.49%, Val Acc: 64.37%
+Epoch 7/20, Train Loss: 0.7833, Train Acc: 70.82%, Val Acc: 63.41%
+Epoch 8/20, Train Loss: 0.7610, Train Acc: 71.29%, Val Acc: 64.51%
+Epoch 9/20, Train Loss: 0.7471, Train Acc: 72.23%, Val Acc: 63.41%
+Epoch 10/20, Train Loss: 0.7191, Train Acc: 73.82%, Val Acc: 64.24%
+Epoch 11/20, Train Loss: 0.7039, Train Acc: 73.88%, Val Acc: 64.24%
+Epoch 12/20, Train Loss: 0.6946, Train Acc: 73.94%, Val Acc: 63.41%
+Epoch 13/20, Train Loss: 0.6753, Train Acc: 74.97%, Val Acc: 63.55%
+Epoch 14/20, Train Loss: 0.6704, Train Acc: 75.09%, Val Acc: 64.37%
+Epoch 15/20, Train Loss: 0.6586, Train Acc: 75.85%, Val Acc: 63.55%
+Epoch 16/20, Train Loss: 0.6477, Train Acc: 76.03%, Val Acc: 63.55%
+Epoch 17/20, Train Loss: 0.6411, Train Acc: 76.00%, Val Acc: 63.27%
+Epoch 18/20, Train Loss: 0.6184, Train Acc: 77.09%, Val Acc: 63.55%
+Epoch 19/20, Train Loss: 0.6169, Train Acc: 76.06%, Val Acc: 63.55%
+Epoch 20/20, Train Loss: 0.5994, Train Acc: 76.62%, Val Acc: 63.82%
+Best Validation Accuracy: 67.68%
+--------------------------------
+Model is Loading..
+Loaded.
+--------------------------------
+Start Evaluating..
+Evaluation Done.
+--------------------------------
+Classification Report :
+              precision    recall  f1-score   support
+
+        NoAg      0.593     0.681     0.634       182
+         GAg      0.644     0.667     0.655       144
+         PAg      0.715     0.883     0.790       128
+         RAg      0.908     0.826     0.865       132
+         Oth      0.587     0.380     0.462       142
+
+    accuracy                          0.681       728
+   macro avg      0.690     0.687     0.681       728
+weighted avg      0.681     0.681     0.674       728
+
+Precison :  0.6807026299702978
+Recall :  0.6813186813186813
+F1 :  0.6740039914468007
+Macro F1 :  0.6812777637921882
+MMAE:  0.7340308556857853
+Total time :3517.72s

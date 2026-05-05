@@ -131,7 +131,7 @@ def calculate_accuracy(predictions, targets):
 
 # num_epochs = 1
 
-def train(train_loader, val_loader, path, heads, epochs, lr_rate, variant='full'):
+def train(train_loader, val_loader, path, heads, epochs, lr_rate, variant='full', patience=5, min_delta=0.0):
 
   # Create an instance of the model
   num_classes = 5  # Number of output classes
@@ -154,6 +154,7 @@ def train(train_loader, val_loader, path, heads, epochs, lr_rate, variant='full'
 
   # Training loop
   best_val_accuracy = 0.0
+  epochs_no_improve = 0
   history = {'train_loss': [], 'train_acc': [], 'val_acc': []}
 
   model_filename = f'maf_model_{variant}.pth'
@@ -163,6 +164,7 @@ def train(train_loader, val_loader, path, heads, epochs, lr_rate, variant='full'
   print("Attention Heads#:",heads)
   print("Epochs#:",epochs)
   print("Learning Rate:",lr_rate )
+  print("Early Stopping Patience:",patience)
   print("--------------------------------")
   for epoch in range(num_epochs):
     model.train()
@@ -219,10 +221,16 @@ def train(train_loader, val_loader, path, heads, epochs, lr_rate, variant='full'
     print(f"Epoch {epoch + 1}/{num_epochs}, Train Loss: {avg_train_loss:.4f}, Train Acc: {avg_train_accuracy * 100:.2f}%, Val Acc: {val_accuracy * 100:.2f}%")
 
     # Save the model with the best validation accuracy
-    if val_accuracy > best_val_accuracy:
+    if val_accuracy > best_val_accuracy + min_delta:
         best_val_accuracy = val_accuracy
+        epochs_no_improve = 0
         torch.save(model.state_dict(), os.path.join(path, model_filename))
         print("Model Saved.")
+    else:
+        epochs_no_improve += 1
+        if epochs_no_improve >= patience:
+            print(f"Early stopping triggered after {epoch + 1} epochs (no improvement for {patience} epochs).")
+            break
 
     lr_scheduler.step()  # Update learning rate
 
