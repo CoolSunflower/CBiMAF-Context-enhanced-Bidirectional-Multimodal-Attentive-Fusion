@@ -12,6 +12,7 @@ from sklearn.metrics import accuracy_score,precision_score,recall_score,f1_score
 import clip
 import os
 import numpy as np
+from sentence_transformers import SentenceTransformer
 
 device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 # print("Device:",device)
@@ -27,6 +28,88 @@ class MultiheadAttention(nn.Module):
         output, attn_weights = self.attention(query, key, value, attn_mask=mask)
         return output, attn_weights
 
+class SupConLoss(nn.Module):
+    """
+    Supervised Contrastive Loss
+    Paper: https://arxiv.org/abs/2004.11362
+    
+    This loss function encourages the model to learn representations where
+    samples from the same class are close together and samples from different
+    classes are far apart in the embedding space.
+    """
+
+    def __init__(self, temperature=0.07):
+        """
+        Initialize the Supervised Contrastive Loss.
+        
+        Args:
+            temperature (float): Temperature parameter for scaling the logits.
+                                Lower values make the distribution sharper.
+        """
+        super().__init__()
+        self.temperature = temperature
+
+    def forward(self, features, labels):
+        """
+        Compute the supervised contrastive loss.
+        
+        Args:
+            features (Tensor): Feature embeddings of shape (batch_size, embedding_dim)
+            labels (Tensor): Class labels of shape (batch_size,)
+            
+        Returns:
+            loss (Tensor): Scalar loss value
+        """
+        device = features.device
+        labels = labels.contiguous().view(-1, 1)
+
+        # Create a mask where True indicates samples from the same class
+        # mask[i,j] = 1 if label[i] == label[j], else 0
+        mask = torch.eq(labels, labels.T).float().to(device)
+
+        # Compute cosine similarity matrix scaled by temperature
+        # Numerator: dot product of all feature pairs
+        # Denominator: temperature parameter for controlling the scale
+        anchor_dot_contrast = torch.div(
+            torch.matmul(features, features.T),
+            self.temperature
+        )
+
+        # Numerical stability: subtract max value from each row to prevent overflow
+        # This doesn't change the softmax result but prevents numerical issues
+        logits_max, _ = torch.max(
+            anchor_dot_contrast,
+            dim=1,
+            keepdim=True
+        )
+        logits = anchor_dot_contrast - logits_max.detach()
+
+        # Create a mask to remove self-comparisons (diagonal elements)
+        # We don't want to compare a sample with itself
+        logits_mask = torch.ones_like(mask) - torch.eye(mask.shape[0]).to(device)
+        # Apply this mask to the positive pair mask
+        mask = mask * logits_mask
+
+        # Compute exp(logits) and apply the logits_mask to exclude self-comparisons
+        exp_logits = torch.exp(logits) * logits_mask
+
+        # Compute log probability for each sample
+        # log(exp(logits[i,j]) / sum_k(exp(logits[i,k])))
+        log_prob = logits - torch.log(
+            exp_logits.sum(1, keepdim=True) + 1e-12  # Small epsilon for numerical stability
+        )
+
+        # Compute mean log probability only for positive pairs (same class samples)
+        # mask selects only the positive pairs, sum gives total, then divide by number of positives
+        mean_log_prob_pos = (
+            mask * log_prob
+        ).sum(1) / (mask.sum(1) + 1e-12)  # Small epsilon to avoid division by zero
+
+        # Loss is the negative mean of mean_log_prob_pos across the batch
+        # Negative because we want to maximize log probability (minimize negative log probability)
+        loss = -mean_log_prob_pos.mean()
+
+        return loss
 
 clip_model, preprocess = clip.load("ViT-B/32", device=device)
 clip_model = clip_model.visual
@@ -56,11 +139,27 @@ class MAF(nn.Module):
         # Textual feature extractor (BERT)
         self.bert = AutoModel.from_pretrained("sagorsarker/bangla-bert-base")
 
-        # Multihead attention
-        self.attention = MultiheadAttention(d_model=768, nhead=num_heads)
+        # Contribution 1: Context Encoder
+        self.context_encoder = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')
+        for param in self.context_encoder.parameters():
+            param.requires_grad = False  # Freeze context encoder parameters
+        self.context_projection = nn.Linear(384, 768)  # Project context features to match attention dimension
+        self.context_alpha = nn.Parameter(torch.tensor(0.5))  # Learnable weight for context features
+
+        # Contribution 2: TEXT -> IMAGE
+        self.text_to_image_attention = MultiheadAttention(
+            d_model=768,
+            nhead=num_heads
+        )
+
+        # Contribution 2: IMAGE -> TEXT
+        self.image_to_text_attention = MultiheadAttention(
+            d_model=768,
+            nhead=num_heads
+        )
 
         # Compute FC input size based on variant
-        fc_input_size = 768  # attention output always present
+        fc_input_size = 1536  # attention output always present
         if variant in ['full', 'no_tf']:
             fc_input_size += 768  # add VF
         if variant in ['full', 'no_vf']:
@@ -74,7 +173,13 @@ class MAF(nn.Module):
             nn.Linear(128, num_classes),
         )
 
-    def forward(self, image_input, input_ids, attention_mask, return_features=False):
+        self.projection_head = nn.Sequential(
+            nn.Linear(fc_input_size, 256),
+            nn.ReLU(),
+            nn.Linear(256, 128)
+        )
+
+    def forward(self, image_input, input_ids, attention_mask, context_caption, return_features=False):
 
         # Extract visual features using CLIP
         image_features = self.clip(image_input)
@@ -88,16 +193,45 @@ class MAF(nn.Module):
         bert_outputs = self.bert(input_ids=input_ids, attention_mask=attention_mask)
         bert_output = bert_outputs.last_hidden_state
 
+        # Contribution 1: Context Embedding
+        with torch.no_grad():
+            context_emb = self.context_encoder.encode(context_caption, convert_to_tensor=True, device=device)
+        context_emb = context_emb.float().clone().detach()  # Ensure context embeddings are in float32
+        context_emb = self.context_projection(context_emb)  # Project context features
+        context_emb = context_emb.unsqueeze(1)  # Add sequence dimension
+        context_emb = context_emb.repeat(1, bert_output.size(1), 1)  # Repeat context features across sequence length
+
+        bert_output = bert_output + self.context_alpha * context_emb  # Fuse context with BERT embeddings
+
         # Apply multihead attention between visual_features and BERT embeddings
-        attention_output, _ = self.attention(
-            query=image_features.permute(1, 0, 2),
-            key=bert_output.permute(1, 0, 2),
+        # attention_output, _ = self.attention(
+        #     query=image_features.permute(1, 0, 2),
+        #     key=bert_output.permute(1, 0, 2),
+        #     value=image_features.permute(1, 0, 2),
+        #     mask=None
+        # )
+        # # Swap back the dimensions to (batch_size, seq_length, feature_size)
+        # attention_output = attention_output.permute(1, 0, 2)
+
+        # Contribution 2: Text-to-Image Attention & Image-to-Text Attention
+        text_attended, text_attention_weights = self.text_to_image_attention(
+            query=bert_output.permute(1, 0, 2),
+            key=image_features.permute(1, 0, 2),
             value=image_features.permute(1, 0, 2),
             mask=None
         )
+        image_attended, image_attention_weights = self.image_to_text_attention(
+            query=image_features.permute(1, 0, 2),
+            key=bert_output.permute(1, 0, 2),
+            value=bert_output.permute(1, 0, 2),
+            mask=None
+        )
 
-        # Swap back the dimensions to (batch_size, seq_length, feature_size)
-        attention_output = attention_output.permute(1, 0, 2)
+        # Restore batch-first format
+        text_attended = text_attended.permute(1, 0, 2)
+        image_attended = image_attended.permute(1, 0, 2)
+
+        attention_output = torch.cat([text_attended, image_attended], dim=2)  # Concatenate attended features
 
         # Build fusion input based on variant
         components = [attention_output]
@@ -108,16 +242,17 @@ class MAF(nn.Module):
 
         fusion_input = torch.cat(components, dim=2)
         fused = fusion_input.mean(1)
-        output = self.fc(fused)
+        logits = self.fc(fused)
+        proj_features = self.projection_head(fused)
+        proj_features = F.normalize(proj_features, dim=1)  # Normalize for contrastive loss
 
         if return_features:
-            return output, {
+            return (logits, proj_features), {
                 'visual': image_features.mean(1),
                 'textual': bert_output.mean(1),
                 'fused': fused
             }
-        return output
-
+        return logits, proj_features
 
 # Define a function to calculate accuracy
 def calculate_accuracy(predictions, targets):
@@ -141,6 +276,8 @@ def train(train_loader, val_loader, path, heads, epochs, lr_rate, variant='full'
 
   # Define loss and optimizer
   criterion = nn.CrossEntropyLoss()
+  contrastive_criterion = SupConLoss(temperature=0.07)
+  contrastive_weight = 0.2
   optimizer = torch.optim.AdamW(model.parameters(), lr=lr_rate,  weight_decay = 0.01)
 
   # Define learning rate scheduler
@@ -180,12 +317,14 @@ def train(train_loader, val_loader, path, heads, epochs, lr_rate, variant='full'
             labels = batch['label'].to(device)
 
             optimizer.zero_grad()
-            outputs = model(images, input_ids, attention_mask)
-            loss = criterion(outputs, labels)
+            logits, proj_features = model(images, input_ids, attention_mask, batch['context_caption'])
+            ce_loss = criterion(logits, labels)
+            supcon_loss = contrastive_criterion(proj_features, labels)
+            loss = ce_loss + contrastive_weight * supcon_loss
             loss.backward()
             optimizer.step()
             total_loss += loss.item()
-            total_accuracy += calculate_accuracy(outputs, labels).item()
+            total_accuracy += calculate_accuracy(logits, labels).item()
 
             # Update the tqdm progress bar
             t.set_postfix(loss=total_loss / (t.n + 1), acc=total_accuracy / (t.n + 1))
@@ -205,8 +344,8 @@ def train(train_loader, val_loader, path, heads, epochs, lr_rate, variant='full'
             attention_mask = batch['attention_mask'].to(device)
             labels = batch['label'].to(device)
 
-            outputs = model(images, input_ids, attention_mask)
-            preds = torch.argmax(outputs, dim=1).cpu().numpy()
+            logits, _ = model(images, input_ids, attention_mask, batch['context_caption'])
+            preds = torch.argmax(logits, dim=1).cpu().numpy()
 
             val_labels.extend(labels.cpu().numpy())
             val_preds.extend(preds)
@@ -264,9 +403,9 @@ def evaluation(path, model, test_loader, variant='full'):
           attention_mask = batch['attention_mask'].to(device)
           labels = batch['label'].float().to(device)
 
-          outputs = model(images, input_ids, attention_mask)
-          probs = F.softmax(outputs, dim=1).cpu().numpy()
-          preds = torch.argmax(outputs, dim=1).cpu().numpy()
+          logits, _ = model(images, input_ids, attention_mask, batch['context_caption'])
+          probs = F.softmax(logits, dim=1).cpu().numpy()
+          preds = torch.argmax(logits, dim=1).cpu().numpy()
 
           test_labels.extend(labels.cpu().numpy())
           test_preds.extend(preds)

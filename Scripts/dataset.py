@@ -28,9 +28,9 @@ def load_dataset(files_path,memes_path, max_len, batch_size):
     print("Batch Size: ", batch_size)
 
     # join the paths
-    train_file = os.path.join(files_path, "training_set.csv")
-    valid_file = os.path.join(files_path, "validation_set.csv")
-    test_file = os.path.join(files_path, "testing_set.csv")
+    train_file = os.path.join(files_path, "training_set_context.csv")
+    valid_file = os.path.join(files_path, "validation_set_context.csv")
+    test_file = os.path.join(files_path, "testing_set_context.csv")
     
     # dataset
     train_data = pd.read_csv(train_file)
@@ -57,6 +57,7 @@ def load_dataset(files_path,memes_path, max_len, batch_size):
             self.data_dir = data_dir
             self.tokenizer = tokenizer
             self.transform = transform
+            self.print_missing_context_warning = False
 
         def __len__(self):
             return len(self.data)
@@ -65,6 +66,13 @@ def load_dataset(files_path,memes_path, max_len, batch_size):
             img_name = os.path.join(self.data_dir, self.data.loc[idx, 'image_name'])
             image = Image.open(img_name)
             caption = self.data.loc[idx, 'Captions']
+            context_caption = ""
+            if "Context_Caption" in self.data.columns:
+                context_caption = str(self.data.loc[idx, "Context_Caption"])
+            else:
+                if not self.print_missing_context_warning:
+                    print("Warning: 'Context_Caption' column is missing in the dataset. Using empty string as context.")
+                    self.print_missing_context_warning = True
             label = int(self.data.loc[idx, 'Label'])
 
             if self.transform:
@@ -78,7 +86,8 @@ def load_dataset(files_path,memes_path, max_len, batch_size):
                 'image': image,
                 'input_ids': inputs['input_ids'].squeeze(),
                 'attention_mask': inputs['attention_mask'].squeeze(),
-                'label': label
+                'label': label,
+                'context_caption': context_caption
             }
 
     # Data preprocessing and augmentation

@@ -130,7 +130,7 @@ if __name__ == "__main__":
                         help='MAF variant for ablation study')
     parser.add_argument('--run_all_variants', action='store_true',
                         help='Train and evaluate all 4 ablation variants')
-    parser.add_argument('--output_dir', type=str, default='Outputs',
+    parser.add_argument('--output_dir', type=str, default='Outputs_Full_Phase2',
                         help='Directory for output files (figures, logs)')
 
     args = parser.parse_args()
