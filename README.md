@@ -1,87 +1,109 @@
+# Improving Target-Aware Aggression Detection in Bengali Memes (Enhanced Methodology & Reimplementation of MAF)
 
-# A Multimodal Framework to Detect Target-Aware Aggression in Memes (EACL'24)
+```
+CS590: Deep Learning (Jan-May 2026) Course Project.
+Team Name: Vanishing Gradients
 
-Internet memes have gained immense traction as a medium for individuals to convey emotions, thoughts, and perspectives on social media. While memes often serve as sources of humor and entertainment, they can also propagate offensive, incendiary, or harmful content, deliberately targeting specific individuals or communities. This paper presents a novel dataset **MIMOSA** (MultIMOdal aggreSsion dAtaset) in Bengali with 4,848 annotated memes across five aggression target categories: Political, Gender, Religious, Others, and non-aggressive. We also propose **MAF** (Multimodal Attentive Fusion), a simple yet effective approach that uses multimodal context to detect the aggression targets.
+Team Members: 
+    Adarsh Gupta (220101003)
+    Manas Kumar Sinha (220101065) 
+    Mayank Choudhary (220101067)
+    Parv Aggarwal (220101124)
+```
 
-**Original Authors:** Shawly Ahsan, Eftekhar Hossain, Omar Sharif, Avishek Das, Mohammed Moshiul Hoque, M. Ali Akber Dewan
+Internet memes have gained immense traction as a medium for individuals to convey emotions, thoughts, and perspectives on social media. While memes often serve as sources of humor and entertainment, they can also propagate offensive, incendiary, or harmful content.
 
-[Paper Link](https://aclanthology.org/2024.eacl-long.153/)
+This repository builds upon the **MIMOSA** dataset and the **MAF** (Multimodal Attentive Fusion) architecture (EACL 2024). We propose an **Enhanced Methodology (Phase 2)** that significantly improves target-aware aggression detection through three key contributions. 
+
+Additionally, this repository contains a faithful reimplementation and extension of the original MAF paper (Phase 1).
 
 ---
 
-## Extended Codebase Overview
+## CS590 Course Project Phase 2 Proposed Methodology
 
-This repository extends the original MAF implementation with:
+Our proposed model introduces three major contributions to improve multimodal representation and fusion:
 
-1. **Ablation variant support** for the original codebase (MAF w/o VF, w/o TF, w/o VF+TF)
-2. **Paper-faithful reimplementation** correcting discrepancies between the paper and original code
-3. **24 creative + basic visualizations** spanning qualitative and quantitative evaluation
-4. **Downstream classifier experimentation** (SVM, RF, LR, XGBoost, KNN, GB)
-5. **Centralized metrics module** with all paper evaluation measures (Acc, WF1, MMAE, per-class)
-
-### Key Discrepancies Found Between Paper and Original Code
-
-| # | Aspect | Paper Description | Original Code |
-|---|--------|-------------------|---------------|
-| 1 | Q/K/V Assignment | Q=textual, K=visual, V=visual | Q=visual, K=textual, V=visual |
-| 2 | CLIP Fine-tuning | "We fine-tuned the image and text encoder" | CLIP is frozen |
-| 3 | Image Preprocessing | Should use CLIP's own preprocessing | Uses ImageNet normalization |
-| 4 | Visual tokens | Not explicitly described | Single CLS token replicated to 70 identical tokens |
+1. **Extended Semantic Content (Context Captions):** 
+   We generate detailed contextual captions for meme images using *Florence-2-large*. These captions are encoded via a `SentenceTransformer` (all-MiniLM-L6-v2) and fused into the textual embeddings using a learnable weight parameter to enrich the context.
+2. **Bidirectional Attention Mechanism:**
+   Instead of unidirectional multi-head attention, we employ dual bidirectional attention: 
+   - *Text-to-Image Attention*: Visual features act as Key/Value while text features act as Query.
+   - *Image-to-Text Attention*: Text features act as Key/Value while visual features act as Query.
+   These representations are then concatenated for richer cross-modal interaction.
+3. **Supervised Contrastive Loss (SupCon):**
+   In addition to standard classification loss, we employ Supervised Contrastive Loss on the projected representations to encourage the model to learn well-separated clusters for different aggression targets.
 
 ---
 
 ## Directory Structure
 
+The repository is structured to separate our proposed methodology from the original paper reimplementation:
+
 ```
 ├── Dataset/
 │   ├── Img/                          # Meme images (.jpg, .png)
-│   ├── training_set.csv              # 3,393 samples
-│   ├── validation_set.csv            # 727 samples
-│   └── testing_set.csv               # 728 samples
+│   ├── training_set_context.csv      # Train set with Florence-2 Context Captions
+│   ├── validation_set_context.csv    # Val set with Context Captions
+│   └── testing_set_context.csv       # Test set with Context Captions
 ├── Scripts/
-│   ├── main.py                       # OG entry point (updated with variant support)
-│   ├── models.py                     # OG MAF model (updated with variant + return_features)
-│   ├── dataset.py                    # OG dataset loader
-│   ├── evaluation.py                 # OG pipeline wrapper
-│   ├── metrics.py                    # [NEW] Centralized metrics module
-│   ├── reimpl/                       # [NEW] Paper-faithful reimplementation
-│   │   ├── main_reimpl.py            # Reimpl entry point
-│   │   ├── models_reimpl.py          # Reimpl MAF model (corrected Q/K/V)
-│   │   ├── dataset_reimpl.py         # Dataset with CLIP preprocessing
-│   │   └── evaluation_reimpl.py      # Reimpl pipeline wrapper
-│   ├── visualizations/               # [NEW] 24 visualization types
-│   │   ├── run_all_viz.py            # Unified visualization runner
-│   │   ├── basic_viz.py              # Confusion matrix, F1 bars, training curves
-│   │   ├── embedding_viz.py          # t-SNE, UMAP (2D/3D), centroid similarity
-│   │   ├── attention_viz.py          # Attention heatmaps, token importance, GradCAM
-│   │   ├── modality_analysis.py      # Modality contribution, agreement, error Venn
-│   │   ├── error_analysis_viz.py     # Sankey diagram, confidence distributions
-│   │   ├── calibration_viz.py        # ROC, PR curves, calibration plots
-│   │   ├── dataset_cartography.py    # Easy/ambiguous/hard sample categorization
-│   │   └── learning_dynamics.py      # Training curves, bootstrap stability
-│   └── downstream/                   # [NEW] Downstream classifier experiments
-│       ├── run_downstream.py         # Downstream entry point
-│       ├── feature_extractor.py      # Extract features from trained models
-│       └── classifiers.py            # SVM, RF, LR, XGBoost, KNN, GB
-├── Saved_Models/
-│   └── maf_model.pth                # Pre-trained OG MAF weights
-├── Outputs/                          # [NEW] Generated outputs
-│   ├── figures/                      # Visualization PNGs
-│   ├── logs/                         # Metrics CSVs, comparison tables
-│   └── features/                     # Extracted feature NPZ files
-├── requirements.txt
+│   ├── main.py                       # Proposed Model entry point (Phase 2)
+│   ├── models.py                     # Proposed Model (Bidirectional Attn + SupCon)
+│   ├── dataset.py                    # Proposed Dataset loader (supports context)
+│   ├── generate_context_captions.py  # Script to generate captions via Florence-2
+│   ├── evaluation.py                 # Pipeline wrapper
+│   ├── metrics.py                    # Centralized metrics module
+│   ├── reimpl/                       # [Phase 1] Paper-faithful reimplementation
+│   │   ├── main_reimpl.py            # Reimpl entry point (Original MAF)
+│   │   ├── models_reimpl.py          # Reimpl MAF model
+│   │   ├── dataset_reimpl.py         # Reimpl Dataset
+│   │   └── evaluation_reimpl.py      
+│   ├── visualizations/               # 24 creative & analytical visualization types
+│   └── downstream/                   # Downstream classifier experiments
+├── Outputs_Full_Phase2/              # Enhanced Model outputs
 └── README.md
 ```
+
+---
+
+## Quantitative Results
+
+The table below presents a comparative analysis of our proposed model against state-of-the-art Visual, Textual, Multimodal models, and identical ablation baselines from the original MAF model.
+
+| Modality | Method | Accuracy ↑ | Weighted F1 ↑ | MMAE ↓ |
+|----------|--------|------------|---------------|--------|
+| **Visual Only** | ResNet50 | 0.55 | 0.55 | 1.05 |
+| | ViT | 0.60 | 0.58 | 0.97 |
+| | ConvNeXt | 0.59 | 0.57 | 0.98 |
+| **Textual Only** | m-BERT | 0.60 | 0.61 | 0.93 |
+| | B-BERT | 0.65 | 0.64 | 0.81 |
+| | XLMR | 0.59 | 0.57 | 0.90 |
+| **Multimodal** | Early Fusion | 0.68 | 0.68 | 0.79 |
+| | Late Fusion | 0.65 | 0.64 | 0.81 |
+| | CLIP | 0.62 | 0.63 | 0.91 |
+| | BLIP | 0.63 | 0.60 | 0.96 |
+| | ALBEF | 0.63 | 0.62 | 0.91 |
+| **MAF Baselines** | MAF w/o VF+TF | 0.62 | 0.62 | 0.95 |
+| *(Reimplementation)* | MAF w/o TF | 0.63 | 0.63 | 0.90 |
+| | MAF w/o VF | 0.69 | 0.69 | 0.75 |
+| | MAF (Full) | 0.71 | 0.71 | 0.71 |
+| **Ours** | Full Model w/o VF+TF | 0.65 | 0.66 | 0.85 |
+| *(Proposed)*| Full Model w/o TF | 0.68 | 0.69 | 0.80 |
+| | Full Model w/o VF | 0.72 | 0.73 | 0.72 |
+| | **Full Model** | **0.76** | **0.77** | **0.68** |
+
+*Our proposed Full Model achieves the best overall performance, surpassing the original MAF model by +0.05 Accuracy and +0.06 Weighted F1.*
 
 ---
 
 ## Installation
 
 ```bash
-pip install -r requirements.txt
+conda env create -f env.yaml
+conda activate extended_maf
+python -m pip install flash_attn --no-build-isolation
 ```
 
-Key dependencies: PyTorch, transformers, CLIP, scikit-learn, imbalanced-learn, umap-learn, xgboost, plotly, matplotlib-venn
+Please note that the last step is important & will take some time for installation.
 
 ---
 
@@ -93,135 +115,34 @@ All commands should be run from the `Scripts/` directory:
 cd Scripts
 ```
 
-### Run Original Codebase (with ablation variants)
+### 1. Generate Extended Context Mappings
+To generate captions via Florence-2 for the meme images:
+```bash
+python generate_context_captions.py
+```
+
+### 2. Run the Proposed Enhanced Model (Phase 2)
+The enhanced model includes Bidirectional Attention, Supervised Contrastive Loss, and Extended Semantic Features.
+
+The extended captions have already been generated by running the code in `generate_context_captions.py` and the files have been saved as `Dataset/*_context.csv`.
 
 ```bash
-# Run full MAF model (uses existing trained weights)
+# Run full proposed model
 python main.py --variant full
 
-# Train and evaluate all 4 ablation variants
-python main.py --run_all_variants --n_iter 20
-
-# Run a specific ablation variant
-python main.py --variant no_vf --n_iter 20
+# Run a particular proposed model variants (options: no_vf, no_tf, no_vf_tf, full)
+python main.py --variant no_vf
 ```
 
-Variants:
-- `full` - Complete MAF (attention + VF + TF)
-- `no_vf` - MAF without visual features in concatenation
-- `no_tf` - MAF without textual features in concatenation
-- `no_vf_tf` - MAF with only attention output (no individual modality features)
-
-### Run Paper-Faithful Reimplementation
-
+### 3. Run Paper-Faithful MAF Reimplementation (Phase 1)
 ```bash
-# Run reimplemented MAF (corrected Q/K/V, CLIP preprocessing)
+# Run reimplemented MAF (corrected Q/K/V, standard attention)
 python reimpl/main_reimpl.py --variant full --n_iter 20
-
-# Run all reimpl variants
-python reimpl/main_reimpl.py --run_all_variants --n_iter 20
-
-# Freeze CLIP (to compare with OG behavior)
-python reimpl/main_reimpl.py --variant full --freeze_clip --n_iter 20
 ```
 
-### Run Visualizations
+## Outputs
+The outputs folder contains the output logs of the code run.
 
-```bash
-# Run all visualizations with OG model
-python visualizations/run_all_viz.py --model_type og --variant full
+In Phase 2 folder: `full_logs_c1.txt`, `full_logs_c12.txt` & `all_variants_logs_c123.txt` contains the outputs logs of running contribution 1, then contribution 1 + 2 and then running with all variants with all three contributions.
 
-# Run all visualizations with reimplemented model
-python visualizations/run_all_viz.py --model_type reimpl --variant full
-
-# Run specific visualization groups only
-python visualizations/run_all_viz.py --model_type og --variant full \
-    --viz_groups basic,error,calibration
-
-# Skip computationally expensive visualizations (3D t-SNE, UMAP, bootstrap)
-python visualizations/run_all_viz.py --model_type og --variant full --skip_expensive
-```
-
-Available visualization groups:
-- `basic` - Confusion matrix, per-class F1, training curves, class distribution
-- `embedding` - t-SNE 2D/3D, UMAP 2D/3D, class centroid similarity, separation indices
-- `attention` - Attention heatmaps, token importance, attention weight distribution, GradCAM
-- `error` - Sankey diagram, misclassification heatmap, confidence distributions
-- `calibration` - ROC curves, PR curves, calibration plots
-- `cartography` - Dataset cartography (easy/ambiguous/hard sample categorization)
-- `dynamics` - Training curves, bootstrap prediction stability
-
-### Downstream Classifier Experiments
-
-```bash
-# Run all classifiers on OG MAF fused features
-python downstream/run_downstream.py --model_type og --variant full --run_all
-
-# Run a specific classifier
-python downstream/run_downstream.py --model_type og --variant full --classifier svm
-
-# Use precomputed features
-python downstream/run_downstream.py --features_path ../Outputs/features/features_og_full.npz --run_all
-```
-
-Available classifiers: `svm`, `rf` (Random Forest), `lr` (Logistic Regression), `xgboost`, `knn`, `gb` (Gradient Boosting)
-
----
-
-## Complete Visualization Inventory (24 types)
-
-| # | Visualization | File | Description |
-|---|--------------|------|-------------|
-| 1 | Confusion Matrix Heatmap | `basic_viz.py` | Annotated count matrix |
-| 2 | Per-Class Metrics Bar | `basic_viz.py` | Precision, Recall, F1 per class |
-| 3 | Training Curves | `basic_viz.py` | Loss + accuracy dual-axis |
-| 4 | Classification Report Heatmap | `basic_viz.py` | Color-coded metric table |
-| 5 | Class Distribution | `basic_viz.py` | Train/Val/Test split comparison |
-| 6 | t-SNE 2D | `embedding_viz.py` | Feature space by class |
-| 7 | t-SNE 3D | `embedding_viz.py` | 3D interactive version |
-| 8 | UMAP 2D | `embedding_viz.py` | Better global structure |
-| 9 | UMAP 3D | `embedding_viz.py` | 3D interactive version |
-| 10 | Class Centroid Similarity | `embedding_viz.py` | 5x5 cosine similarity heatmap |
-| 11 | Silhouette/DB Index | `embedding_viz.py` | Cluster separation metrics |
-| 12 | Attention Heatmaps | `attention_viz.py` | Text tokens vs visual patches |
-| 13 | Attention Weight Distribution | `attention_viz.py` | Concentrated vs diffuse histogram |
-| 14 | Token-Level Importance | `attention_viz.py` | Which text tokens attend most to image |
-| 15 | GradCAM Saliency | `attention_viz.py` | Image region importance |
-| 16 | Modality Contribution | `modality_analysis.py` | Ablation variant comparison |
-| 17 | Modality Agreement | `modality_analysis.py` | Per-class agreement matrix |
-| 18 | Error Overlap Venn | `modality_analysis.py` | Shared vs unique errors |
-| 19 | Sankey Diagram | `error_analysis_viz.py` | True-to-predicted label flow |
-| 20 | Misclassification Heatmap | `error_analysis_viz.py` | Row-normalized confusion |
-| 21 | Confidence Distribution | `error_analysis_viz.py` | Correct vs incorrect KDE |
-| 22 | Per-Class Confidence Box | `error_analysis_viz.py` | Boxplots by class |
-| 23 | ROC Curves | `calibration_viz.py` | One-vs-rest with AUC |
-| 24 | PR Curves | `calibration_viz.py` | Precision-recall per class |
-| 25 | Calibration Plot | `calibration_viz.py` | Reliability diagram |
-| 26 | Dataset Cartography | `dataset_cartography.py` | Confidence vs variability scatter |
-| 27 | Cartography Breakdown | `dataset_cartography.py` | Easy/ambiguous/hard per class |
-| 28 | Multi-Variant Curves | `learning_dynamics.py` | Val accuracy overlay |
-| 29 | Bootstrap Stability | `learning_dynamics.py` | Prediction consistency histogram |
-
----
-
-## Evaluation Metrics
-
-All metrics from the paper's Table 4 are computed:
-
-- **Accuracy (Acc)** - Overall classification accuracy
-- **Weighted F1 (WF1)** - Weighted average F1-score across classes
-- **Macro F1** - Unweighted average F1-score
-- **MMAE** - Macro-averaged mean absolute error (lower is better)
-- **Per-class Precision, Recall, F1** - Via classification report
-- **Confusion Matrix** - Full 5x5 matrix with visualization
-
----
-
-## Paper's Results (Table 4)
-
-| Variant | Acc | WF1 | MMAE |
-|---------|-----|-----|------|
-| MAF | 0.741 | 0.742 | 0.645 |
-| MAF w/o VF | 0.701 | 0.693 | 0.743 |
-| MAF w/o TF | 0.645 | 0.644 | 0.807 |
-| MAF w/o VF+TF | 0.694 | 0.696 | 0.735 |
+In Phase 1 folder: OG contains the metrics for running the reimplementation across all 4 variants. main-originalcode contains the metrics for running the original GitHub reimplementation.

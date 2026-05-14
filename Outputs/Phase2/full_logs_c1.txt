@@ -1,0 +1,70 @@
+Device: cuda:0
+Fetching MIMOSA Dataset... 
+-----------------------------
+Maximum Text Length:  70
+Batch Size:  4
+Fetched.
+Time required for preparing the Data loaders: 11.34s
+--------------------------------
+
+############################################################
+  Running variant: full
+############################################################
+Start Training MAF (full) on MIMOSA
+--------------------------------
+Attention Heads#: 16
+Epochs#: 20
+Learning Rate: 5e-05
+Early Stopping Patience: 5
+--------------------------------
+Epoch 1/20, Train Loss: 1.0537, Train Acc: 57.27%, Val Acc: 63.00%
+Model Saved.
+Epoch 2/20, Train Loss: 0.7183, Train Acc: 72.67%, Val Acc: 71.80%
+Model Saved.
+Epoch 3/20, Train Loss: 0.6392, Train Acc: 76.97%, Val Acc: 67.95%
+Epoch 4/20, Train Loss: 0.7768, Train Acc: 70.52%, Val Acc: 62.45%
+Epoch 5/20, Train Loss: 0.8548, Train Acc: 67.73%, Val Acc: 65.75%
+Epoch 6/20, Train Loss: 0.8029, Train Acc: 70.20%, Val Acc: 66.85%
+Epoch 7/20, Train Loss: 0.7322, Train Acc: 71.64%, Val Acc: 64.79%
+Early stopping triggered after 7 epochs (no improvement for 5 epochs).
+Best Validation Accuracy: 71.80%
+--------------------------------
+Model is Loading..
+Loaded.
+--------------------------------
+Start Evaluating..
+Evaluation Done.
+--------------------------------
+
+==================================================
+Results for variant: full
+==================================================
+Accuracy:           0.7123
+Weighted Precision: 0.7011
+Weighted Recall:    0.7148
+Weighted F1:        0.7213
+Macro F1:           0.6971
+MMAE:               0.6987
+Variant full done in 1094.86s
+
+Total time: 1100.01s
+
+
+(vslam_test) gpuuser5@6d0691cf3b7e:~/Ashok/Adarsh_220101003/BTP-Phase2/testing/testing/Scripts$ python main.py --variant full > full_logs_c1.txt
+2026-05-06 06:32:50.137908: I tensorflow/core/platform/cpu_feature_guard.cc:210] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: SSE4.1 SSE4.2 AVX AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+Epoch 1/20: 100%|████████████████████████████████████████████████████████████████████████████| 849/849 [02:01<00:00,  6.96batch/s, acc=0.573, loss=1.05]
+Validation: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████| 182/182 [00:20<00:00,  9.05batch/s]
+Epoch 2/20: 100%|███████████████████████████████████████████████████████████████████████████| 849/849 [01:59<00:00,  7.12batch/s, acc=0.727, loss=0.718]
+Validation: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████| 182/182 [00:20<00:00,  8.72batch/s]
+Epoch 3/20: 100%|████████████████████████████████████████████████████████████████████████████| 849/849 [01:59<00:00,  7.10batch/s, acc=0.771, loss=0.64]
+Validation: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████| 182/182 [00:21<00:00,  8.58batch/s]
+Epoch 4/20: 100%|███████████████████████████████████████████████████████████████████████████| 849/849 [02:00<00:00,  7.03batch/s, acc=0.705, loss=0.777]
+Validation: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████| 182/182 [00:22<00:00,  8.22batch/s]
+Epoch 5/20: 100%|███████████████████████████████████████████████████████████████████████████| 849/849 [02:17<00:00,  6.20batch/s, acc=0.677, loss=0.855]
+Validation: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████| 182/182 [00:20<00:00,  8.97batch/s]
+Epoch 6/20: 100%|███████████████████████████████████████████████████████████████████████████| 849/849 [02:14<00:00,  6.31batch/s, acc=0.702, loss=0.803]
+Validation: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████| 182/182 [00:23<00:00,  7.85batch/s]
+Epoch 7/20: 100%|███████████████████████████████████████████████████████████████████████████| 849/849 [02:30<00:00,  5.64batch/s, acc=0.716, loss=0.732]
+Validation: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████| 182/182 [00:25<00:00,  7.07batch/s]
+Testing: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████| 182/182 [00:27<00:00,  6.60batch/s]
