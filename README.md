@@ -146,3 +146,13 @@ The outputs folder contains the output logs of the code run.
 In Phase 2 folder: `full_logs_c1.txt`, `full_logs_c12.txt` & `all_variants_logs_c123.txt` contains the outputs logs of running contribution 1, then contribution 1 + 2 and then running with all variants with all three contributions.
 
 In Phase 1 folder: OG contains the metrics for running the reimplementation across all 4 variants. main-originalcode contains the metrics for running the original GitHub reimplementation.
+
+## Citation
+```
+@misc{2026cbimaf,
+  title        = {CBiMAF: Context-enhanced Bidirectional Multimodal Attentive Fusion},
+  year         = {2026},
+  note          = {GitHub repository with proposed contributions on context-enhanced multimodal fusion and aggression detection},
+  howpublished = {\url{https://github.com/CoolSunflower/CBiMAF-Context-enhanced-Bidirectional-Multimodal-Attentive-Fusion}}
+}
+```
